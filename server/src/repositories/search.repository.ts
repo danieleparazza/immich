@@ -353,6 +353,29 @@ export class SearchRepository {
               'asset_face.id',
               'asset_face.personId',
               sql<number>`face_search.embedding <=> ${embedding}`.as('distance'),
+              sql<number>`
+                case
+                  when ${temporalPenaltyEnabled ?? false}
+                    and ${queryFileCreatedAt} is not null
+                    and asset."fileCreatedAt" is not null
+                  then ${temporalPenaltyFactor ?? 0} * ln(
+                    1 + abs(extract(epoch from (asset."fileCreatedAt" - ${queryFileCreatedAt}::timestamptz)) / 86400)
+                  )
+                  else 0
+                end
+              `.as('temporal_penalty'),
+              sql<number>`
+                (face_search.embedding <=> ${embedding}) +
+                case
+                  when ${temporalPenaltyEnabled ?? false}
+                    and ${queryFileCreatedAt} is not null
+                    and asset."fileCreatedAt" is not null
+                  then ${temporalPenaltyFactor ?? 0} * ln(
+                    1 + abs(extract(epoch from (asset."fileCreatedAt" - ${queryFileCreatedAt}::timestamptz)) / 86400)
+                  )
+                  else 0
+                end
+              `.as('final_distance'),
             ])
             .innerJoin('asset', 'asset.id', 'asset_face.assetId')
             .innerJoin('face_search', 'face_search.faceId', 'asset_face.id')
@@ -365,12 +388,12 @@ export class SearchRepository {
                 eb.or([eb('person.birthDate', 'is', null), eb('person.birthDate', '<=', minBirthDate!)]),
               ),
             )
-            .orderBy('distance')
+            .orderBy('final_distance')
             .limit(numResults),
         )
         .selectFrom('cte')
         .selectAll()
-        .where('cte.distance', '<=', maxDistance)
+        .where('cte.final_distance', '<=', maxDistance)
         .execute();
     });
   }
