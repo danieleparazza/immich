@@ -54,6 +54,15 @@ export class FacialRecognitionConfig extends ModelConfig {
   @Type(() => Number)
   @ApiProperty({ type: 'integer', description: 'Minimum number of faces required for recognition' })
   minFaces!: number;
+
+  @ValidateBoolean({ description: 'Enable temporal penalty for face recognition' })
+  temporalPenaltyEnabled!: boolean;
+
+  @IsNumber()
+  @Min(0)
+  @Type(() => Number)
+  @ApiProperty({ type: 'number', format: 'double', description: 'Factor for temporal penalty calculation' })
+  temporalPenaltyFactor!: number;
 }
 
 export class OcrConfig extends ModelConfig {
