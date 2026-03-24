@@ -18068,6 +18068,16 @@
           "modelName": {
             "description": "Name of the model to use",
             "type": "string"
+          },
+          "temporalPenaltyEnabled": {
+            "description": "Enable temporal penalty for face recognition",
+            "type": "boolean"
+          },
+          "temporalPenaltyFactor": {
+            "description": "Factor for temporal penalty calculation",
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
           }
         },
         "required": [
@@ -18075,7 +18085,9 @@
           "maxDistance",
           "minFaces",
           "minScore",
-          "modelName"
+          "modelName",
+          "temporalPenaltyEnabled",
+          "temporalPenaltyFactor"
         ],
         "type": "object"
       },
