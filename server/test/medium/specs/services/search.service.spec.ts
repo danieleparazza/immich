@@ -170,5 +170,527 @@ describe(SearchService.name, () => {
       expect(response.assets.items.length).toBe(1);
       expect(response.assets.items[0].id).toBe(unstackedAsset.id);
     });
+
+    it('should return raw embedding distance when temporal penalty is disabled', async () => {
+      const { ctx } = setup();
+      const { user } = await ctx.newUser();
+
+      const recentDate = new Date('2026-01-01');
+      const oldDate = new Date('2022-01-01');
+
+      const { asset: recentAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: recentDate });
+      const { asset: oldAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: oldDate });
+
+      const { assetFace: recentFace } = await ctx.newAssetFace({ assetId: recentAsset.id });
+      const { assetFace: oldFace } = await ctx.newAssetFace({ assetId: oldAsset.id });
+
+      const embedding = newEmbedding();
+
+      await ctx.database
+        .insertInto('face_search')
+        .values([
+          { faceId: recentFace.id, embedding },
+          { faceId: oldFace.id, embedding },
+        ])
+        .execute();
+
+      const results = await ctx.get(SearchRepository).searchFaces({
+        userIds: [user.id],
+        embedding,
+        numResults: 10,
+        maxDistance: 5.0,
+        queryFileCreatedAt: recentDate,
+        temporalPenaltyEnabled: false,
+        temporalPenaltyFactor: 0.5,
+      });
+
+      expect(results).toHaveLength(2);
+
+      const selfFace = results.find((r) => r.id === recentFace.id);
+      const oldFaceResult = results.find((r) => r.id === oldFace.id);
+
+      expect(selfFace).toBeDefined();
+      expect(oldFaceResult).toBeDefined();
+      expect(selfFace!.distance).toBe(0);
+      expect(oldFaceResult!.distance).toBe(0);
+    });
+
+    it('should not apply temporal penalty when queryFileCreatedAt is null', async () => {
+      const { ctx } = setup();
+      const { user } = await ctx.newUser();
+
+      const recentDate = new Date('2026-01-01');
+      const oldDate = new Date('2022-01-01');
+
+      const { asset: recentAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: recentDate });
+      const { asset: oldAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: oldDate });
+
+      const { assetFace: recentFace } = await ctx.newAssetFace({ assetId: recentAsset.id });
+      const { assetFace: oldFace } = await ctx.newAssetFace({ assetId: oldAsset.id });
+
+      const embedding = newEmbedding();
+
+      await ctx.database
+        .insertInto('face_search')
+        .values([
+          { faceId: recentFace.id, embedding },
+          { faceId: oldFace.id, embedding },
+        ])
+        .execute();
+
+      const results = await ctx.get(SearchRepository).searchFaces({
+        userIds: [user.id],
+        embedding,
+        numResults: 10,
+        maxDistance: 5.0,
+        queryFileCreatedAt: null,
+        temporalPenaltyEnabled: true,
+        temporalPenaltyFactor: 0.5,
+      });
+
+      expect(results).toHaveLength(2);
+
+      const selfFace = results.find((r) => r.id === recentFace.id);
+      const oldFaceResult = results.find((r) => r.id === oldFace.id);
+
+      expect(selfFace).toBeDefined();
+      expect(oldFaceResult).toBeDefined();
+      expect(selfFace!.distance).toBe(0);
+      expect(oldFaceResult!.distance).toBe(0);
+    });
+
+    it('should not apply temporal penalty when temporalPenaltyFactor is zero', async () => {
+      const { ctx } = setup();
+      const { user } = await ctx.newUser();
+
+      const recentDate = new Date('2026-01-01');
+      const oldDate = new Date('2022-01-01');
+
+      const { asset: recentAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: recentDate });
+      const { asset: oldAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: oldDate });
+
+      const { assetFace: recentFace } = await ctx.newAssetFace({ assetId: recentAsset.id });
+      const { assetFace: oldFace } = await ctx.newAssetFace({ assetId: oldAsset.id });
+
+      const embedding = newEmbedding();
+
+      await ctx.database
+        .insertInto('face_search')
+        .values([
+          { faceId: recentFace.id, embedding },
+          { faceId: oldFace.id, embedding },
+        ])
+        .execute();
+
+      const results = await ctx.get(SearchRepository).searchFaces({
+        userIds: [user.id],
+        embedding,
+        numResults: 10,
+        maxDistance: 5.0,
+        queryFileCreatedAt: recentDate,
+        temporalPenaltyEnabled: true,
+        temporalPenaltyFactor: 0,
+      });
+
+      expect(results).toHaveLength(2);
+
+      const selfFace = results.find((r) => r.id === recentFace.id);
+      const oldFaceResult = results.find((r) => r.id === oldFace.id);
+
+      expect(selfFace).toBeDefined();
+      expect(oldFaceResult).toBeDefined();
+      expect(selfFace!.distance).toBe(0);
+      expect(oldFaceResult!.distance).toBe(0);
+    });
+
+    it('should filter results using penalized distance when temporal penalty is enabled', async () => {
+      const { ctx } = setup();
+      const { user } = await ctx.newUser();
+
+      const recentDate = new Date('2026-01-01');
+      const oldDate = new Date('2022-01-01');
+
+      const { asset: recentAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: recentDate });
+      const { asset: oldAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: oldDate });
+
+      const { assetFace: recentFace } = await ctx.newAssetFace({ assetId: recentAsset.id });
+      const { assetFace: oldFace } = await ctx.newAssetFace({ assetId: oldAsset.id });
+
+      const embedding = newEmbedding();
+
+      await ctx.database
+        .insertInto('face_search')
+        .values([
+          { faceId: recentFace.id, embedding },
+          { faceId: oldFace.id, embedding },
+        ])
+        .execute();
+
+      const results = await ctx.get(SearchRepository).searchFaces({
+        userIds: [user.id],
+        embedding,
+        numResults: 10,
+        maxDistance: 0.5,
+        queryFileCreatedAt: recentDate,
+        temporalPenaltyEnabled: true,
+        temporalPenaltyFactor: 0.5,
+      });
+
+      expect(results).toHaveLength(1);
+      expect(results[0].id).toBe(recentFace.id);
+      expect(results[0].distance).toBe(0);
+    });
+
+    it('should order results by penalized distance and return the same distance values', async () => {
+      const { ctx } = setup();
+      const { user } = await ctx.newUser();
+
+      const recentDate = new Date('2026-01-01');
+      const mediumDate = new Date('2025-06-01');
+      const oldDate = new Date('2022-01-01');
+
+      const { asset: recentAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: recentDate });
+      const { asset: mediumAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: mediumDate });
+      const { asset: oldAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: oldDate });
+
+      const { assetFace: recentFace } = await ctx.newAssetFace({ assetId: recentAsset.id });
+      const { assetFace: mediumFace } = await ctx.newAssetFace({ assetId: mediumAsset.id });
+      const { assetFace: oldFace } = await ctx.newAssetFace({ assetId: oldAsset.id });
+
+      const embedding = newEmbedding();
+
+      await ctx.database
+        .insertInto('face_search')
+        .values([
+          { faceId: recentFace.id, embedding },
+          { faceId: mediumFace.id, embedding },
+          { faceId: oldFace.id, embedding },
+        ])
+        .execute();
+
+      const results = await ctx.get(SearchRepository).searchFaces({
+        userIds: [user.id],
+        embedding,
+        numResults: 10,
+        maxDistance: 5.0,
+        queryFileCreatedAt: recentDate,
+        temporalPenaltyEnabled: true,
+        temporalPenaltyFactor: 0.5,
+      });
+
+      expect(results).toHaveLength(3);
+
+      expect(results[0].id).toBe(recentFace.id);
+      expect(results[1].id).toBe(mediumFace.id);
+      expect(results[2].id).toBe(oldFace.id);
+
+      expect(results[0].distance).toBeLessThan(results[1].distance);
+      expect(results[1].distance).toBeLessThan(results[2].distance);
+    });
+
+    it('should throw when numResults is invalid', async () => {
+      const { ctx } = setup();
+      const { user } = await ctx.newUser();
+
+      const embedding = newEmbedding();
+
+      expect(() =>
+        ctx.get(SearchRepository).searchFaces({
+          userIds: [user.id],
+          embedding,
+          numResults: 0,
+          maxDistance: 5.0,
+        }),
+      ).toThrow("Invalid value for 'numResults': 0");
+    });
+
+    it('should not apply temporal penalty when queryFileCreatedAt is null', async () => {
+      const { ctx } = setup();
+      const { user } = await ctx.newUser();
+
+      const recentDate = new Date('2026-01-01');
+      const oldDate = new Date('2022-01-01');
+
+      const { asset: recentAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: recentDate });
+      const { asset: oldAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: oldDate });
+
+      const { assetFace: recentFace } = await ctx.newAssetFace({ assetId: recentAsset.id });
+      const { assetFace: oldFace } = await ctx.newAssetFace({ assetId: oldAsset.id });
+
+      const embedding = newEmbedding();
+
+      await ctx.database
+        .insertInto('face_search')
+        .values([
+          { faceId: recentFace.id, embedding },
+          { faceId: oldFace.id, embedding },
+        ])
+        .execute();
+
+      const results = await ctx.get(SearchRepository).searchFaces({
+        userIds: [user.id],
+        embedding,
+        numResults: 10,
+        maxDistance: 5.0,
+        queryFileCreatedAt: null,
+        temporalPenaltyEnabled: true,
+        temporalPenaltyFactor: 0.5,
+      });
+
+      expect(results).toHaveLength(2);
+
+      const selfFace = results.find((r) => r.id === recentFace.id);
+      const oldFaceResult = results.find((r) => r.id === oldFace.id);
+
+      expect(selfFace).toBeDefined();
+      expect(oldFaceResult).toBeDefined();
+      expect(selfFace!.distance).toBe(0);
+      expect(oldFaceResult!.distance).toBe(0);
+    });
+
+    it('should not apply temporal penalty when temporalPenaltyFactor is zero', async () => {
+      const { ctx } = setup();
+      const { user } = await ctx.newUser();
+
+      const recentDate = new Date('2026-01-01');
+      const oldDate = new Date('2022-01-01');
+
+      const { asset: recentAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: recentDate });
+      const { asset: oldAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: oldDate });
+
+      const { assetFace: recentFace } = await ctx.newAssetFace({ assetId: recentAsset.id });
+      const { assetFace: oldFace } = await ctx.newAssetFace({ assetId: oldAsset.id });
+
+      const embedding = newEmbedding();
+
+      await ctx.database
+        .insertInto('face_search')
+        .values([
+          { faceId: recentFace.id, embedding },
+          { faceId: oldFace.id, embedding },
+        ])
+        .execute();
+
+      const results = await ctx.get(SearchRepository).searchFaces({
+        userIds: [user.id],
+        embedding,
+        numResults: 10,
+        maxDistance: 5.0,
+        queryFileCreatedAt: recentDate,
+        temporalPenaltyEnabled: true,
+        temporalPenaltyFactor: 0,
+      });
+
+      expect(results).toHaveLength(2);
+
+      const selfFace = results.find((r) => r.id === recentFace.id);
+      const oldFaceResult = results.find((r) => r.id === oldFace.id);
+
+      expect(selfFace).toBeDefined();
+      expect(oldFaceResult).toBeDefined();
+      expect(selfFace!.distance).toBe(0);
+      expect(oldFaceResult!.distance).toBe(0);
+    });
+
+    it('should filter results using penalized distance when temporal penalty is enabled', async () => {
+      const { ctx } = setup();
+      const { user } = await ctx.newUser();
+
+      const recentDate = new Date('2026-01-01');
+      const oldDate = new Date('2022-01-01');
+
+      const { asset: recentAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: recentDate });
+      const { asset: oldAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: oldDate });
+
+      const { assetFace: recentFace } = await ctx.newAssetFace({ assetId: recentAsset.id });
+      const { assetFace: oldFace } = await ctx.newAssetFace({ assetId: oldAsset.id });
+
+      const embedding = newEmbedding();
+
+      await ctx.database
+        .insertInto('face_search')
+        .values([
+          { faceId: recentFace.id, embedding },
+          { faceId: oldFace.id, embedding },
+        ])
+        .execute();
+
+      const results = await ctx.get(SearchRepository).searchFaces({
+        userIds: [user.id],
+        embedding,
+        numResults: 10,
+        maxDistance: 0.5,
+        queryFileCreatedAt: recentDate,
+        temporalPenaltyEnabled: true,
+        temporalPenaltyFactor: 0.5,
+      });
+
+      expect(results).toHaveLength(1);
+      expect(results[0].id).toBe(recentFace.id);
+      expect(results[0].distance).toBe(0);
+    });
+
+    it('should include results whose penalized distance is exactly equal to maxDistance', async () => {
+    const { ctx } = setup();
+    const { user } = await ctx.newUser();
+
+    const recentDate = new Date('2026-01-01');
+    const oldDate = new Date('2022-01-01');
+
+    const { asset: recentAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: recentDate });
+    const { asset: oldAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: oldDate });
+
+    const { assetFace: recentFace } = await ctx.newAssetFace({ assetId: recentAsset.id });
+    const { assetFace: oldFace } = await ctx.newAssetFace({ assetId: oldAsset.id });
+
+    const embedding = newEmbedding();
+
+    await ctx.database
+      .insertInto('face_search')
+      .values([
+        { faceId: recentFace.id, embedding },
+        { faceId: oldFace.id, embedding },
+      ])
+      .execute();
+
+    const allResults = await ctx.get(SearchRepository).searchFaces({
+      userIds: [user.id],
+      embedding,
+      numResults: 10,
+      maxDistance: 5.0,
+      queryFileCreatedAt: recentDate,
+      temporalPenaltyEnabled: true,
+      temporalPenaltyFactor: 0.5,
+    });
+
+    const oldFaceResult = allResults.find((r) => r.id === oldFace.id);
+    expect(oldFaceResult).toBeDefined();
+
+    const boundaryResults = await ctx.get(SearchRepository).searchFaces({
+      userIds: [user.id],
+      embedding,
+      numResults: 10,
+      maxDistance: oldFaceResult!.distance,
+      queryFileCreatedAt: recentDate,
+      temporalPenaltyEnabled: true,
+      temporalPenaltyFactor: 0.5,
+    });
+
+    expect(boundaryResults.map((r) => r.id)).toContain(recentFace.id);
+    expect(boundaryResults.map((r) => r.id)).toContain(oldFace.id);
+    });
+
+    it('should order results by penalized distance and return the same distance values', async () => {
+      const { ctx } = setup();
+      const { user } = await ctx.newUser();
+
+      const recentDate = new Date('2026-01-01');
+      const mediumDate = new Date('2025-06-01');
+      const oldDate = new Date('2022-01-01');
+
+      const { asset: recentAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: recentDate });
+      const { asset: mediumAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: mediumDate });
+      const { asset: oldAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: oldDate });
+
+      const { assetFace: recentFace } = await ctx.newAssetFace({ assetId: recentAsset.id });
+      const { assetFace: mediumFace } = await ctx.newAssetFace({ assetId: mediumAsset.id });
+      const { assetFace: oldFace } = await ctx.newAssetFace({ assetId: oldAsset.id });
+
+      const embedding = newEmbedding();
+
+      await ctx.database
+        .insertInto('face_search')
+        .values([
+          { faceId: recentFace.id, embedding },
+          { faceId: mediumFace.id, embedding },
+          { faceId: oldFace.id, embedding },
+        ])
+        .execute();
+
+      const results = await ctx.get(SearchRepository).searchFaces({
+        userIds: [user.id],
+        embedding,
+        numResults: 10,
+        maxDistance: 5.0,
+        queryFileCreatedAt: recentDate,
+        temporalPenaltyEnabled: true,
+        temporalPenaltyFactor: 0.5,
+      });
+
+      expect(results).toHaveLength(3);
+
+      expect(results[0].id).toBe(recentFace.id);
+      expect(results[1].id).toBe(mediumFace.id);
+      expect(results[2].id).toBe(oldFace.id);
+
+      expect(results[0].distance).toBeLessThan(results[1].distance);
+      expect(results[1].distance).toBeLessThan(results[2].distance);
+    });
+
+    it('should throw when numResults is invalid', async () => {
+      const { ctx } = setup();
+      const { user } = await ctx.newUser();
+
+      const embedding = newEmbedding();
+
+      expect(() =>
+        ctx.get(SearchRepository).searchFaces({
+          userIds: [user.id],
+          embedding,
+          numResults: 0,
+          maxDistance: 5.0,
+        }),
+      ).toThrow("Invalid value for 'numResults': 0");
+    });
+
+    it('should include results whose penalized distance is exactly equal to maxDistance', async () => {
+      const { ctx } = setup();
+      const { user } = await ctx.newUser();
+
+      const recentDate = new Date('2026-01-01');
+      const oldDate = new Date('2022-01-01');
+
+      const { asset: recentAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: recentDate });
+      const { asset: oldAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: oldDate });
+
+      const { assetFace: recentFace } = await ctx.newAssetFace({ assetId: recentAsset.id });
+      const { assetFace: oldFace } = await ctx.newAssetFace({ assetId: oldAsset.id });
+
+      const embedding = newEmbedding();
+
+      await ctx.database
+        .insertInto('face_search')
+        .values([
+          { faceId: recentFace.id, embedding },
+          { faceId: oldFace.id, embedding },
+        ])
+        .execute();
+
+      const allResults = await ctx.get(SearchRepository).searchFaces({
+        userIds: [user.id],
+        embedding,
+        numResults: 10,
+        maxDistance: 5.0,
+        queryFileCreatedAt: recentDate,
+        temporalPenaltyEnabled: true,
+        temporalPenaltyFactor: 0.5,
+      });
+
+      const oldFaceResult = allResults.find((r) => r.id === oldFace.id);
+      expect(oldFaceResult).toBeDefined();
+
+      const boundaryResults = await ctx.get(SearchRepository).searchFaces({
+        userIds: [user.id],
+        embedding,
+        numResults: 10,
+        maxDistance: oldFaceResult!.distance,
+        queryFileCreatedAt: recentDate,
+        temporalPenaltyEnabled: true,
+        temporalPenaltyFactor: 0.5,
+      });
+
+      expect(boundaryResults.map((r) => r.id)).toContain(recentFace.id);
+      expect(boundaryResults.map((r) => r.id)).toContain(oldFace.id);
+    });
   });
 });
