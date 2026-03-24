@@ -251,6 +251,30 @@
             isEdited={configToEdit.machineLearning.facialRecognition.minFaces !==
               config.machineLearning.facialRecognition.minFaces}
           />
+
+          <SettingSwitch
+            title={$t('admin.machine_learning_temporal_penalty_enabled')}
+            subtitle={$t('admin.machine_learning_temporal_penalty_enabled_description')}
+            bind:checked={configToEdit.machineLearning.facialRecognition.temporalPenaltyEnabled}
+            disabled={disabled ||
+              !configToEdit.machineLearning.enabled ||
+              !configToEdit.machineLearning.facialRecognition.enabled}
+          />
+
+          <SettingInputField
+            inputType={SettingInputFieldType.NUMBER}
+            label={$t('admin.machine_learning_temporal_penalty_factor')}
+            description={$t('admin.machine_learning_temporal_penalty_factor_description')}
+            bind:value={configToEdit.machineLearning.facialRecognition.temporalPenaltyFactor}
+            step="0.01"
+            min={0}
+            disabled={disabled ||
+              !configToEdit.machineLearning.enabled ||
+              !configToEdit.machineLearning.facialRecognition.enabled ||
+              !configToEdit.machineLearning.facialRecognition.temporalPenaltyEnabled}
+            isEdited={configToEdit.machineLearning.facialRecognition.temporalPenaltyFactor !==
+              config.machineLearning.facialRecognition.temporalPenaltyFactor}
+          />
         </div>
       </SettingAccordion>
 
