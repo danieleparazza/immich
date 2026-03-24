@@ -144,6 +144,9 @@ export interface FaceEmbeddingSearch extends SearchEmbeddingOptions {
   numResults: number;
   maxDistance: number;
   minBirthDate?: Date | null;
+  queryFileCreatedAt?: Date | null;
+  temporalPenaltyEnabled?: boolean;
+  temporalPenaltyFactor?: number;
 }
 
 export interface FaceSearchResult {
@@ -325,7 +328,17 @@ export class SearchRepository {
       },
     ],
   })
-  searchFaces({ userIds, embedding, numResults, maxDistance, hasPerson, minBirthDate }: FaceEmbeddingSearch) {
+  searchFaces({
+    userIds,
+    embedding,
+    numResults,
+    maxDistance,
+    hasPerson,
+    minBirthDate,
+    queryFileCreatedAt,
+    temporalPenaltyEnabled,
+    temporalPenaltyFactor,
+  }: FaceEmbeddingSearch) {
     if (!isValidInteger(numResults, { min: 1, max: 1000 })) {
       throw new Error(`Invalid value for 'numResults': ${numResults}`);
     }
