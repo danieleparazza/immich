@@ -356,7 +356,7 @@ export class SearchRepository {
               sql<number>`
                 case
                   when ${temporalPenaltyEnabled ?? false}
-                    and ${queryFileCreatedAt} is not null
+                    and ${queryFileCreatedAt}::timestamptz is not null
                     and asset."fileCreatedAt" is not null
                   then ${temporalPenaltyFactor ?? 0} * ln(
                     1 + abs(extract(epoch from (asset."fileCreatedAt" - ${queryFileCreatedAt}::timestamptz)) / 86400)
@@ -368,7 +368,7 @@ export class SearchRepository {
                 (face_search.embedding <=> ${embedding}) +
                 case
                   when ${temporalPenaltyEnabled ?? false}
-                    and ${queryFileCreatedAt} is not null
+                    and ${queryFileCreatedAt}::timestamptz is not null
                     and asset."fileCreatedAt" is not null
                   then ${temporalPenaltyFactor ?? 0} * ln(
                     1 + abs(extract(epoch from (asset."fileCreatedAt" - ${queryFileCreatedAt}::timestamptz)) / 86400)
