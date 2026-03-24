@@ -492,6 +492,9 @@ export class PersonService extends BaseService {
       maxDistance: machineLearning.facialRecognition.maxDistance,
       numResults: machineLearning.facialRecognition.minFaces,
       minBirthDate: new Date(face.asset.fileCreatedAt),
+      queryFileCreatedAt: new Date(face.asset.fileCreatedAt),
+      temporalPenaltyEnabled: machineLearning.facialRecognition.temporalPenaltyEnabled,
+      temporalPenaltyFactor: machineLearning.facialRecognition.temporalPenaltyFactor,
     });
 
     // `matches` also includes the face itself
@@ -520,6 +523,9 @@ export class PersonService extends BaseService {
         numResults: 1,
         hasPerson: true,
         minBirthDate: new Date(face.asset.fileCreatedAt),
+        queryFileCreatedAt: new Date(face.asset.fileCreatedAt),
+        temporalPenaltyEnabled: machineLearning.facialRecognition.temporalPenaltyEnabled,
+        temporalPenaltyFactor: machineLearning.facialRecognition.temporalPenaltyFactor,
       });
 
       if (matchWithPerson.length > 0) {
