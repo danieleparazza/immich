@@ -104,6 +104,8 @@ const updatedConfig = Object.freeze<SystemConfig>({
       minScore: 0.7,
       maxDistance: 0.5,
       minFaces: 3,
+      temporalPenaltyEnabled: false,
+      temporalPenaltyFactor: 0.01,
     },
     ocr: {
       enabled: true,

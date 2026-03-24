@@ -9,7 +9,7 @@ import { SearchRepository } from 'src/repositories/search.repository';
 import { DB } from 'src/schema';
 import { SearchService } from 'src/services/search.service';
 import { newMediumService } from 'test/medium.factory';
-import { factory } from 'test/small.factory';
+import { factory, newEmbedding } from 'test/small.factory';
 import { getKyselyDB } from 'test/utils';
 
 let defaultDatabase: Kysely<DB>;
@@ -86,6 +86,69 @@ describe(SearchService.name, () => {
       const result = await sut.searchStatistics(auth, { personIds: [person.id] });
 
       expect(result).toEqual({ total: 0 });
+    });
+  });
+
+  describe('searchFaces', () => {
+    it('should penalize faces with large time differences when temporal penalty is enabled', async () => {
+      const { sut, ctx } = setup();
+      const { user } = await ctx.newUser();
+
+      // Create assets with different timestamps
+      const recentDate = new Date('2026-01-01');
+      const oldDate = new Date('2022-01-01');
+
+      const { asset: recentAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: recentDate });
+      const { asset: oldAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: oldDate });
+
+      // Create faces
+      const { assetFace: recentFace } = await ctx.newAssetFace({ assetId: recentAsset.id });
+      const { assetFace: oldFace } = await ctx.newAssetFace({ assetId: oldAsset.id });
+
+      // Insert embeddings (similar embeddings)
+      const embedding = newEmbedding();
+      await ctx.database
+        .insertInto('face_search')
+        .values([
+          { faceId: recentFace.id, embedding },
+          { faceId: oldFace.id, embedding },
+        ])
+        .execute();
+
+      // Search from recent face without temporal penalty
+      const resultsWithoutPenalty = await ctx.get(SearchRepository).searchFaces({
+        userIds: [user.id],
+        embedding,
+        numResults: 10,
+        maxDistance: 5.0,
+        queryFileCreatedAt: recentDate,
+        temporalPenaltyEnabled: false,
+      });
+
+      // Search with temporal penalty
+      const resultsWithPenalty = await ctx.get(SearchRepository).searchFaces({
+        userIds: [user.id],
+        embedding,
+        numResults: 10,
+        maxDistance: 5.0,
+        queryFileCreatedAt: recentDate,
+        temporalPenaltyEnabled: true,
+        temporalPenaltyFactor: 0.5,
+      });
+
+      // Both should return 2 results (self + other)
+      expect(resultsWithoutPenalty).toHaveLength(2);
+      expect(resultsWithPenalty).toHaveLength(2);
+
+      // The old face should have higher distance with penalty
+      const oldFaceWithoutPenalty = resultsWithoutPenalty.find((r) => r.id === oldFace.id);
+      const oldFaceWithPenalty = resultsWithPenalty.find((r) => r.id === oldFace.id);
+
+      expect(oldFaceWithoutPenalty).toBeDefined();
+      expect(oldFaceWithPenalty).toBeDefined();
+
+      // With penalty, the distance should be higher for the old face
+      expect(oldFaceWithPenalty!.distance).toBeGreaterThan(oldFaceWithoutPenalty!.distance);
     });
   });
 
