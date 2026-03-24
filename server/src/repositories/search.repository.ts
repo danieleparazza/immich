@@ -392,7 +392,11 @@ export class SearchRepository {
             .limit(numResults),
         )
         .selectFrom('cte')
-        .selectAll()
+        .select([
+          'cte.id',
+          'cte.personId',
+          sql<number>`cte.final_distance`.as('distance'),
+        ])
         .where('cte.final_distance', '<=', maxDistance)
         .execute();
     });
