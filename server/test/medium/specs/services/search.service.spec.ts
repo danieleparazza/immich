@@ -120,7 +120,7 @@ describe(SearchService.name, () => {
         userIds: [user.id],
         embedding,
         numResults: 10,
-        maxDistance: 5.0,
+        maxDistance: 5,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: false,
       });
@@ -130,7 +130,7 @@ describe(SearchService.name, () => {
         userIds: [user.id],
         embedding,
         numResults: 10,
-        maxDistance: 5.0,
+        maxDistance: 5,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: true,
         temporalPenaltyFactor: 0.05,
@@ -198,7 +198,7 @@ describe(SearchService.name, () => {
         userIds: [user.id],
         embedding,
         numResults: 10,
-        maxDistance: 5.0,
+        maxDistance: 5,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: false,
         temporalPenaltyFactor: 0.05,
@@ -242,7 +242,7 @@ describe(SearchService.name, () => {
         userIds: [user.id],
         embedding,
         numResults: 10,
-        maxDistance: 5.0,
+        maxDistance: 5,
         queryFileCreatedAt: null,
         temporalPenaltyEnabled: true,
         temporalPenaltyFactor: 0.05,
@@ -286,7 +286,7 @@ describe(SearchService.name, () => {
         userIds: [user.id],
         embedding,
         numResults: 10,
-        maxDistance: 5.0,
+        maxDistance: 5,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: true,
         temporalPenaltyFactor: 0,
@@ -372,7 +372,7 @@ describe(SearchService.name, () => {
         userIds: [user.id],
         embedding,
         numResults: 10,
-        maxDistance: 5.0,
+        maxDistance: 5,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: true,
         temporalPenaltyFactor: 0.05,
@@ -399,7 +399,7 @@ describe(SearchService.name, () => {
           userIds: [user.id],
           embedding,
           numResults: 0,
-          maxDistance: 5.0,
+          maxDistance: 5,
         }),
       ).toThrow("Invalid value for 'numResults': 0");
     });
@@ -431,7 +431,7 @@ describe(SearchService.name, () => {
         userIds: [user.id],
         embedding,
         numResults: 10,
-        maxDistance: 5.0,
+        maxDistance: 5,
         queryFileCreatedAt: null,
         temporalPenaltyEnabled: true,
         temporalPenaltyFactor: 0.05,
@@ -475,7 +475,7 @@ describe(SearchService.name, () => {
         userIds: [user.id],
         embedding,
         numResults: 10,
-        maxDistance: 5.0,
+        maxDistance: 5,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: true,
         temporalPenaltyFactor: 0,
@@ -531,53 +531,53 @@ describe(SearchService.name, () => {
     });
 
     it('should include results whose penalized distance is exactly equal to maxDistance', async () => {
-    const { ctx } = setup();
-    const { user } = await ctx.newUser();
+      const { ctx } = setup();
+      const { user } = await ctx.newUser();
 
-    const recentDate = new Date('2026-01-01');
-    const oldDate = new Date('2022-01-01');
+      const recentDate = new Date('2026-01-01');
+      const oldDate = new Date('2022-01-01');
 
-    const { asset: recentAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: recentDate });
-    const { asset: oldAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: oldDate });
+      const { asset: recentAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: recentDate });
+      const { asset: oldAsset } = await ctx.newAsset({ ownerId: user.id, fileCreatedAt: oldDate });
 
-    const { assetFace: recentFace } = await ctx.newAssetFace({ assetId: recentAsset.id });
-    const { assetFace: oldFace } = await ctx.newAssetFace({ assetId: oldAsset.id });
+      const { assetFace: recentFace } = await ctx.newAssetFace({ assetId: recentAsset.id });
+      const { assetFace: oldFace } = await ctx.newAssetFace({ assetId: oldAsset.id });
 
-    const embedding = newEmbedding();
+      const embedding = newEmbedding();
 
-    await ctx.database
-      .insertInto('face_search')
-      .values([
-        { faceId: recentFace.id, embedding },
-        { faceId: oldFace.id, embedding },
-      ])
-      .execute();
+      await ctx.database
+        .insertInto('face_search')
+        .values([
+          { faceId: recentFace.id, embedding },
+          { faceId: oldFace.id, embedding },
+        ])
+        .execute();
 
-    const allResults = await ctx.get(SearchRepository).searchFaces({
-      userIds: [user.id],
-      embedding,
-      numResults: 10,
-      maxDistance: 5.0,
-      queryFileCreatedAt: recentDate,
-      temporalPenaltyEnabled: true,
-      temporalPenaltyFactor: 0.05,
-    });
+      const allResults = await ctx.get(SearchRepository).searchFaces({
+        userIds: [user.id],
+        embedding,
+        numResults: 10,
+        maxDistance: 5,
+        queryFileCreatedAt: recentDate,
+        temporalPenaltyEnabled: true,
+        temporalPenaltyFactor: 0.05,
+      });
 
-    const oldFaceResult = allResults.find((r) => r.id === oldFace.id);
-    expect(oldFaceResult).toBeDefined();
+      const oldFaceResult = allResults.find((r) => r.id === oldFace.id);
+      expect(oldFaceResult).toBeDefined();
 
-    const boundaryResults = await ctx.get(SearchRepository).searchFaces({
-      userIds: [user.id],
-      embedding,
-      numResults: 10,
-      maxDistance: oldFaceResult!.distance,
-      queryFileCreatedAt: recentDate,
-      temporalPenaltyEnabled: true,
-      temporalPenaltyFactor: 0.05,
-    });
+      const boundaryResults = await ctx.get(SearchRepository).searchFaces({
+        userIds: [user.id],
+        embedding,
+        numResults: 10,
+        maxDistance: oldFaceResult!.distance,
+        queryFileCreatedAt: recentDate,
+        temporalPenaltyEnabled: true,
+        temporalPenaltyFactor: 0.05,
+      });
 
-    expect(boundaryResults.map((r) => r.id)).toContain(recentFace.id);
-    expect(boundaryResults.map((r) => r.id)).toContain(oldFace.id);
+      expect(boundaryResults.map((r) => r.id)).toContain(recentFace.id);
+      expect(boundaryResults.map((r) => r.id)).toContain(oldFace.id);
     });
 
     it('should order results by penalized distance and return the same distance values', async () => {
@@ -611,7 +611,7 @@ describe(SearchService.name, () => {
         userIds: [user.id],
         embedding,
         numResults: 10,
-        maxDistance: 5.0,
+        maxDistance: 5,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: true,
         temporalPenaltyFactor: 0.05,
@@ -638,7 +638,7 @@ describe(SearchService.name, () => {
           userIds: [user.id],
           embedding,
           numResults: 0,
-          maxDistance: 5.0,
+          maxDistance: 5,
         }),
       ).toThrow("Invalid value for 'numResults': 0");
     });
@@ -670,7 +670,7 @@ describe(SearchService.name, () => {
         userIds: [user.id],
         embedding,
         numResults: 10,
-        maxDistance: 5.0,
+        maxDistance: 5,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: true,
         temporalPenaltyFactor: 0.05,
