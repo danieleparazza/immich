@@ -18085,9 +18085,7 @@
           "maxDistance",
           "minFaces",
           "minScore",
-          "modelName",
-          "temporalPenaltyEnabled",
-          "temporalPenaltyFactor"
+          "modelName"
         ],
         "type": "object"
       },
