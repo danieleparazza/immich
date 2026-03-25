@@ -91,7 +91,7 @@ describe(SearchService.name, () => {
 
   describe('searchFaces', () => {
     it('should penalize faces with large time differences when temporal penalty is enabled', async () => {
-      const { sut, ctx } = setup();
+      const { ctx } = setup();
       const { user } = await ctx.newUser();
 
       // Create assets with different timestamps
