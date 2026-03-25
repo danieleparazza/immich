@@ -266,8 +266,8 @@ export const defaults = Object.freeze<SystemConfig>({
       minScore: 0.7,
       maxDistance: 0.5,
       minFaces: 3,
-      temporalPenaltyEnabled: true,
-      temporalPenaltyFactor: 0.1,
+      temporalPenaltyEnabled: false,
+      temporalPenaltyFactor: 0.05,
     },
     ocr: {
       enabled: true,
