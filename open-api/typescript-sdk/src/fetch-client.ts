@@ -2535,6 +2535,10 @@ export type FacialRecognitionConfig = {
     minScore: number;
     /** Name of the model to use */
     modelName: string;
+    /** Enable temporal penalty for face recognition */
+    temporalPenaltyEnabled: boolean;
+    /** Factor for temporal penalty calculation */
+    temporalPenaltyFactor: number;
 };
 export type OcrConfig = {
     /** Whether the task is enabled */
