@@ -140,27 +140,57 @@ with
     select
       "asset_face"."id",
       "asset_face"."personId",
-      face_search.embedding <=> $1 as "distance"
+      face_search.embedding <=> $1 as "distance",
+      case
+        when $2
+        and $3::timestamptz is not null
+        and asset."fileCreatedAt" is not null then $4 * ln(
+          1 + abs(
+            extract(
+              epoch
+              from
+                (asset."fileCreatedAt" - $5::timestamptz)
+            ) / 86400
+          )
+        )
+        else 0
+      end as "temporal_penalty",
+      (face_search.embedding <=> $6) + case
+        when $7
+        and $8::timestamptz is not null
+        and asset."fileCreatedAt" is not null then $9 * ln(
+          1 + abs(
+            extract(
+              epoch
+              from
+                (asset."fileCreatedAt" - $10::timestamptz)
+            ) / 86400
+          )
+        )
+        else 0
+      end as "final_distance"
     from
       "asset_face"
       inner join "asset" on "asset"."id" = "asset_face"."assetId"
       inner join "face_search" on "face_search"."faceId" = "asset_face"."id"
       left join "person" on "person"."id" = "asset_face"."personId"
     where
-      "asset"."ownerId" = any ($2::uuid[])
+      "asset"."ownerId" = any ($11::uuid[])
       and "asset"."deletedAt" is null
     order by
-      "distance"
+      "final_distance"
     limit
-      $3
+      $12
   )
 select
-  *
+  "cte"."id",
+  "cte"."personId",
+  cte.final_distance as "distance"
 from
   "cte"
 where
-  "cte"."distance" <= $4
-commit
+  "cte"."final_distance" <= $13
+rollback
 
 -- SearchRepository.searchPlaces
 select
