@@ -133,7 +133,7 @@ describe(SearchService.name, () => {
         maxDistance: 5.0,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: true,
-        temporalPenaltyFactor: 0.5,
+        temporalPenaltyFactor: 0.05,
       });
 
       // Both should return 2 results (self + other)
@@ -201,7 +201,7 @@ describe(SearchService.name, () => {
         maxDistance: 5.0,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: false,
-        temporalPenaltyFactor: 0.5,
+        temporalPenaltyFactor: 0.05,
       });
 
       expect(results).toHaveLength(2);
@@ -245,7 +245,7 @@ describe(SearchService.name, () => {
         maxDistance: 5.0,
         queryFileCreatedAt: null,
         temporalPenaltyEnabled: true,
-        temporalPenaltyFactor: 0.5,
+        temporalPenaltyFactor: 0.05,
       });
 
       expect(results).toHaveLength(2);
@@ -333,7 +333,7 @@ describe(SearchService.name, () => {
         maxDistance: 0.5,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: true,
-        temporalPenaltyFactor: 0.5,
+        temporalPenaltyFactor: 0.1,
       });
 
       expect(results).toHaveLength(1);
@@ -375,7 +375,7 @@ describe(SearchService.name, () => {
         maxDistance: 5.0,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: true,
-        temporalPenaltyFactor: 0.5,
+        temporalPenaltyFactor: 0.05,
       });
 
       expect(results).toHaveLength(3);
@@ -434,7 +434,7 @@ describe(SearchService.name, () => {
         maxDistance: 5.0,
         queryFileCreatedAt: null,
         temporalPenaltyEnabled: true,
-        temporalPenaltyFactor: 0.5,
+        temporalPenaltyFactor: 0.05,
       });
 
       expect(results).toHaveLength(2);
@@ -522,7 +522,7 @@ describe(SearchService.name, () => {
         maxDistance: 0.5,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: true,
-        temporalPenaltyFactor: 0.5,
+        temporalPenaltyFactor: 0.1,
       });
 
       expect(results).toHaveLength(1);
@@ -560,7 +560,7 @@ describe(SearchService.name, () => {
       maxDistance: 5.0,
       queryFileCreatedAt: recentDate,
       temporalPenaltyEnabled: true,
-      temporalPenaltyFactor: 0.5,
+      temporalPenaltyFactor: 0.05,
     });
 
     const oldFaceResult = allResults.find((r) => r.id === oldFace.id);
@@ -573,7 +573,7 @@ describe(SearchService.name, () => {
       maxDistance: oldFaceResult!.distance,
       queryFileCreatedAt: recentDate,
       temporalPenaltyEnabled: true,
-      temporalPenaltyFactor: 0.5,
+      temporalPenaltyFactor: 0.05,
     });
 
     expect(boundaryResults.map((r) => r.id)).toContain(recentFace.id);
@@ -614,7 +614,7 @@ describe(SearchService.name, () => {
         maxDistance: 5.0,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: true,
-        temporalPenaltyFactor: 0.5,
+        temporalPenaltyFactor: 0.05,
       });
 
       expect(results).toHaveLength(3);
@@ -673,7 +673,7 @@ describe(SearchService.name, () => {
         maxDistance: 5.0,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: true,
-        temporalPenaltyFactor: 0.5,
+        temporalPenaltyFactor: 0.05,
       });
 
       const oldFaceResult = allResults.find((r) => r.id === oldFace.id);
@@ -686,7 +686,7 @@ describe(SearchService.name, () => {
         maxDistance: oldFaceResult!.distance,
         queryFileCreatedAt: recentDate,
         temporalPenaltyEnabled: true,
-        temporalPenaltyFactor: 0.5,
+        temporalPenaltyFactor: 0.05,
       });
 
       expect(boundaryResults.map((r) => r.id)).toContain(recentFace.id);
